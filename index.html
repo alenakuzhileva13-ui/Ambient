@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Ambient — личное пространство</title>
+<meta name="claude:search" content="Ambient — лайф-органайзер в стиле Liquid Glass. Показывает системное время, погоду, план дня из LifeTracker, напоминания из Recall и задачи на день. Есть темы оформления, акцентные цвета и фоновые звуки. Похоже на экран виджетов или персональный дашборд.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#161430">
+<style>
+:root{--bg1:#161430;--bg2:#0e0c20;--tx:#fff;--mu:#a9a6c9;--g1:rgba(255,255,255,.13);--g2:rgba(255,255,255,.04);--bd:rgba(255,255,255,.16);--hi:rgba(255,255,255,.28);--sh:rgba(0,0,0,.35);--ac:#b4a0f5;--gold:#f0c987;--ok:#6fd49a;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+:root[data-t=day]{--bg1:#eceafb;--bg2:#d9d6f3;--tx:#1d1a3a;--mu:#6a668f;--g1:rgba(255,255,255,.7);--g2:rgba(255,255,255,.35);--bd:rgba(255,255,255,.9);--hi:rgba(255,255,255,.95);--sh:rgba(80,70,140,.18);--gold:#d89a2b;--ok:#2e9d64}
+:root[data-t=aurora]{--bg1:#0d2a2b;--bg2:#081618;--mu:#9bc5c0}
+:root[data-t=sunset]{--bg1:#35172f;--bg2:#1c0d1b;--mu:#d2a9c4}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{height:100%;scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;min-height:100%;background:linear-gradient(160deg,var(--bg1),var(--bg2)) fixed;color:var(--tx);font:16px/1.35 -apple-system,"SF Pro Display","Inter",system-ui,sans-serif;overflow-x:hidden}
+.orb{position:fixed;border-radius:50%;filter:blur(70px);opacity:.45;pointer-events:none;z-index:0;background:var(--ac);animation:fl 18s ease-in-out infinite alternate}
+.o1{width:60vmax;height:60vmax;left:-25vmax;top:-20vmax}.o2{width:50vmax;height:50vmax;right:-20vmax;bottom:-15vmax;background:var(--gold);opacity:.22;animation-delay:-8s}
+@keyframes fl{to{transform:translate(8vmax,6vmax) scale(1.15)}}
+#snow{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;opacity:0;transition:opacity 1.2s}#snow.on{opacity:1}
+.app{position:relative;z-index:1;max-width:560px;margin:0 auto;padding:12px 14px 26px}
+.glass{background:linear-gradient(135deg,var(--g1),var(--g2));backdrop-filter:blur(24px) saturate(1.7);-webkit-backdrop-filter:blur(24px) saturate(1.7);border:1px solid var(--bd);border-radius:22px;box-shadow:inset 0 1px 0 var(--hi),inset 0 -1px 0 rgba(255,255,255,.04),0 12px 32px var(--sh)}
+header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px}
+h1{font-size:32px;letter-spacing:-1.5px;margin:0;font-weight:800}
+.sub{color:var(--mu);font-size:12px;letter-spacing:.8px;text-transform:uppercase;margin-top:2px}
+.ib{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--bd);color:var(--gold);font-size:18px;cursor:pointer;background:linear-gradient(135deg,var(--g1),var(--g2));backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);box-shadow:inset 0 1px 0 var(--hi)}
+h2{font-size:24px;margin:2px 0 0;letter-spacing:-.8px}
+.lead{color:var(--mu);margin:0 0 10px;font-size:14px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+.tile{padding:11px 14px;cursor:pointer}
+.big{font-size:26px;font-weight:800;letter-spacing:-1px;font-variant-numeric:tabular-nums;margin-top:2px}.big small{font-size:16px;color:var(--mu);font-weight:600}
+.cap{color:var(--mu);font-size:13px}
+.card{padding:13px 16px;margin-bottom:10px}
+.hd{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px}
+.hd b{font-size:17px;letter-spacing:-.3px}
+.chip{font-size:12px;font-weight:700;padding:4px 10px;border-radius:99px;background:rgba(111,212,154,.18);color:var(--ok);white-space:nowrap}
+.chip.p{background:color-mix(in srgb,var(--ac) 22%,transparent);color:var(--ac)}
+.ttl{font-size:21px;font-weight:800;letter-spacing:-.5px;margin:2px 0}
+.bar{height:6px;border-radius:9px;background:rgba(127,127,160,.25);margin-top:8px;overflow:hidden}.bar i{display:block;height:100%;border-radius:9px;background:var(--ac);transition:width 1s}
+.li{display:flex;align-items:center;gap:10px;padding:5px 0;font-size:16px;cursor:pointer}
+.dot{width:22px;height:22px;border-radius:50%;background:var(--ac);flex:none;display:grid;place-items:center;font-size:12px;color:#161430;transition:.2s}
+.li.done .dot{background:transparent;border:2px solid var(--mu)}.li.done span{opacity:.5;text-decoration:line-through}
+.li small{color:var(--mu);margin-left:auto;font-size:13px}
+.empty{color:var(--mu);font-size:14px;padding:6px 0}
+.add{display:flex;gap:6px;margin-top:6px}
+input[type=text],textarea,select{flex:1;min-width:0;background:rgba(127,127,160,.16);border:1px solid var(--bd);border-radius:14px;padding:9px 12px;color:var(--tx);font:inherit;font-size:16px;outline:none}
+textarea{width:100%;min-height:70px;resize:vertical}
+.btn{border:0;border-radius:14px;padding:9px 14px;font:inherit;font-weight:700;background:var(--ac);color:#161430;cursor:pointer}
+.btn.g{background:rgba(127,127,160,.2);color:var(--tx)}
+.foot{text-align:center;color:var(--mu);font-size:12px;letter-spacing:1.2px;text-transform:uppercase;margin-top:12px}
+.sheet{position:fixed;inset:0;z-index:20;display:none;background:rgba(5,4,15,.45);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);align-items:flex-end;justify-content:center}
+.sheet.on{display:flex}
+.pan{width:100%;max-width:560px;max-height:88%;overflow-y:auto;padding:22px 20px calc(24px + env(safe-area-inset-bottom,0px));border-radius:30px 30px 0 0}
+.pan h3{margin:0 0 14px;font-size:24px}.sec{color:var(--mu);font-size:12px;letter-spacing:1.2px;text-transform:uppercase;margin:18px 0 8px}
+.set{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0}
+.seg{display:flex;gap:6px;flex-wrap:wrap}.seg button{border:1px solid var(--bd);background:rgba(127,127,160,.14);color:var(--tx);padding:9px 14px;border-radius:99px;font:inherit;font-size:14px;cursor:pointer}.seg button.on{background:var(--ac);color:#161430;font-weight:700;border-color:transparent}
+.sw{width:34px;height:34px;border-radius:50%;border:3px solid transparent;cursor:pointer}.sw.on{border-color:var(--tx)}
+.tg{width:52px;height:30px;border-radius:99px;background:rgba(127,127,160,.35);position:relative;cursor:pointer;flex:none;transition:.2s}.tg::after{content:"";position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:.2s;box-shadow:0 2px 6px rgba(0,0,0,.3)}.tg.on{background:var(--ac)}.tg.on::after{left:25px}
+input[type=range]{width:150px;accent-color:var(--ac)}
+.hint{color:var(--mu);font-size:13px;margin:6px 0}
+@keyframes rise{from{opacity:0;transform:translateY(16px) scale(.97)}to{opacity:1;transform:none}}
+.app>*{animation:rise .65s cubic-bezier(.2,.8,.2,1) both}.app>:nth-child(1){animation-delay:0.04s}.app>:nth-child(2){animation-delay:0.08s}.app>:nth-child(3){animation-delay:0.12s}.app>:nth-child(4){animation-delay:0.16s}.app>:nth-child(5){animation-delay:0.20s}.app>:nth-child(6){animation-delay:0.24s}.app>:nth-child(7){animation-delay:0.28s}.app>:nth-child(8){animation-delay:0.32s}.app>:nth-child(9){animation-delay:0.36s}
+.glass{transition:transform .25s,box-shadow .25s}.tile:active,.card:active{transform:scale(.975)}
+.ib{transition:transform .4s,opacity .3s}.ib:active{transform:rotate(60deg) scale(.9)}.ib.off{opacity:.45}
+#wxI{display:inline-block;animation:bob 4s ease-in-out infinite}@keyframes bob{50%{transform:translateY(-4px) rotate(4deg)}}
+.bar i{position:relative;overflow:hidden}.bar i::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent);transform:translateX(-100%);animation:sh 2.6s infinite}@keyframes sh{to{transform:translateX(100%)}}
+.sheet.on{animation:fd .25s}.sheet.on .pan{animation:up .5s cubic-bezier(.2,.9,.25,1)}@keyframes up{from{transform:translateY(100%)}}@keyframes fd{from{opacity:0}}
+.li.done .dot{animation:pop .35s}@keyframes pop{50%{transform:scale(1.35)}}.li{transition:opacity .2s}.li:active{transform:scale(.98)}
+.star{display:inline-block;animation:spin 9s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+.seg button,.sw,.btn{transition:transform .2s,background .25s}.seg button:active,.sw:active,.btn:active{transform:scale(.92)}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="orb o1"></div><div class="orb o2"></div><canvas id="snow"></canvas>
+<div class="app">
+  <header><div><h1>ambient.</h1><div class="sub" id="sub"></div></div><div style="display:flex;gap:8px"><div class="ib" id="snb" aria-label="Звук">♪</div><div class="ib" id="gear" aria-label="Настройки">⚙︎</div></div></header>
+  <h2 id="hi"></h2><p class="lead">Вот что происходит в твоём мире.</p>
+  <div class="row">
+    <div class="glass tile" id="tTime"><div style="color:var(--ac)">◷</div><div class="big" id="clock"></div><div class="cap">Текущее время</div></div>
+    <div class="glass tile" id="tWx"><div id="wxI" style="font-size:22px">⛅</div><div class="big" id="wxT">—</div><div class="cap" id="wxC">Погода</div></div>
+  </div>
+  <div class="glass card" id="cNext"></div>
+  <div class="glass card"><div class="hd"><b>Твои напоминания</b><span class="chip p">Recall</span></div><div id="rem"></div></div>
+  <div class="glass card"><div class="hd"><b>Задачи на день</b><span class="cap" id="tcnt"></span></div><div id="tasks"></div>
+    <div class="add"><input type="text" id="tin" placeholder="Новая задача…" maxlength="80"><button class="btn" id="tadd">+</button></div></div>
+  <div class="glass card"><div class="hd"><b>Сводка дня</b><span class="star" style="color:var(--gold);font-size:18px">✦</span></div><div id="sum" style="font-size:15px;color:var(--mu)"></div></div>
+  <div class="foot">Ambient · your digital space</div>
+</div>
+
+<div class="sheet" id="sheet"><div class="pan glass">
+  <div class="hd"><h3>Настройки</h3><button class="btn g" id="close">Готово</button></div>
+  <div class="sec">Тема оформления</div>
+  <div class="seg" id="sTheme"><button data-v="night">Ночь</button><button data-v="day">День</button><button data-v="aurora">Аврора</button><button data-v="sunset">Закат</button><button data-v="auto">Авто</button></div>
+  <div class="sec">Акцентный цвет</div>
+  <div class="seg" id="sAcc"></div>
+  <div class="sec">Звук</div>
+  <div class="set"><span>Звуки интерфейса</span><div class="tg" id="gSnd"></div></div>
+  <div class="set"><span>Сигнал при смене дела</span><div class="tg" id="gCh"></div></div>
+  <div class="set"><span>Громкость</span><input type="range" id="vol" min="0" max="100"></div>
+  <div class="set"><span>Фон</span></div>
+  <div class="seg" id="sAmb"><button data-v="off">Выкл</button><button data-v="pad">Эмбиент</button><button data-v="snow">Снег</button><button data-v="sea">Море</button></div>
+  <div class="set"><span>Громкость фона</span><input type="range" id="avol" min="0" max="100"></div>
+  <div class="sec">Время</div>
+  <div class="set"><span>24-часовой формат</span><div class="tg" id="g24"></div></div>
+  <div class="set"><span>Показывать секунды</span><div class="tg" id="gSec"></div></div>
+  <div class="sec">Погода</div>
+  <div class="hint">Погода берётся по геопозиции и обновляется каждые 20 минут. Внутри Claude внешние запросы заблокированы, поэтому там работает только ручной ввод.</div>
+  <div class="hint" id="wxSt"></div>
+  <div class="add"><input type="text" id="wTemp" placeholder="Температура, °C"><select id="wCond"><option value="☀️">Ясно</option><option value="⛅">Облачно</option><option value="☁️">Пасмурно</option><option value="🌧️">Дождь</option><option value="❄️">Снег</option><option value="🌫️">Туман</option></select><button class="btn g" id="wAuto">Авто</button></div>
+  <div class="sec">Синхронизация</div>
+  <div class="set"><span>LifeTracker (план дня)</span><div class="tg" id="gLt"></div></div>
+  <div class="set"><span>Recall (напоминания)</span><div class="tg" id="gRc"></div></div>
+  <div class="hint">Авто-синхронизация работает, когда Ambient и Recall открыты с одного адреса (один домен). Иначе вставь экспорт: в Recall выполни localStorage.getItem('recall.v2') и вставь результат.</div>
+  <div class="hint" id="rcSt"></div>
+  <textarea id="rcIn" placeholder="[{&quot;title&quot;:…}]"></textarea>
+  <div class="add"><button class="btn" id="rcOk">Импортировать</button><button class="btn g" id="rcClr">Очистить</button></div>
+</div></div>
+
+<script>
+const $=s=>document.querySelector(s),pad=n=>String(n).padStart(2,'0');
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const DEF={chime:true,theme:'night',accent:'#b4a0f5',snd:true,vol:.6,amb:'pad',avol:.3,h24:true,sec:false,temp:'',cond:'⛅',lt:true,rc:true};
+let S=Object.assign({},DEF),tasks=[],rcData=[];
+const ld=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}};
+const sv=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+S=Object.assign(S,ld('ambient.s',{}));tasks=ld('ambient.tasks',[]);rcData=ld('ambient.rc',[]);if(S.amb==='rain')S.amb='snow';
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+
+/* ---------- Звук ---------- */
+let AC,master,amb={};
+function ctx(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)();master=AC.createGain();master.connect(AC.destination)}catch(e){}}if(AC&&AC.state==='suspended')AC.resume();return AC}
+function bell(f,v,dl){if(!ctx())return;const t=AC.currentTime+(dl||0);[[1,1],[2.01,.28]].forEach(([m,a])=>{const o=AC.createOscillator(),g=AC.createGain();o.type='sine';o.frequency.value=f*m;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(Math.max(.0002,v*a),t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+2.2);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+2.3)})}
+function snd(k){if(!S.snd||!ctx())return;const v=.3*S.vol;if(k==='chime'){bell(784,v);bell(1046,v*.8,.2);return}if(k==='done'){bell(659,v);bell(988,v*.8,.1);return}if(k==='add'){bell(587,v);return}const f={tap:[520,.06],add:[660,.12],done:[784,.18],open:[440,.1]}[k]||[500,.06];
+ const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime;o.type='sine';o.frequency.setValueAtTime(f[0],t);o.frequency.exponentialRampToValueAtTime(f[0]*1.5,t+f[1]);
+ g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.25*S.vol,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+f[1]+.15);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+f[1]+.2)}
+function noise(){const b=AC.createBuffer(1,AC.sampleRate*2,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;const s=AC.createBufferSource();s.buffer=b;s.loop=true;return s}
+function ambient(){if(amb.stop){amb.stop();amb={}}snowFx(S.amb==='snow');if(S.amb==='off'||!ctx())return;
+ const g=AC.createGain();g.gain.value=S.avol*.5;g.connect(AC.destination);const nodes=[],P=[261.6,293.7,329.6,392,440,523.3,587.3,659.3];let tm=0;
+ const pl=(o)=>{const rnd=()=>P[Math.random()*P.length|0]*o;tm=setInterval(()=>{if(AC.state==='running'&&Math.random()>.25)bell(rnd(),S.avol*.1)},4500)};
+ if(S.amb==='pad'){[110,164.8,220,277.2].forEach((f,i)=>{const o=AC.createOscillator(),l=AC.createOscillator(),lg=AC.createGain(),og=AC.createGain();o.type='sine';o.frequency.value=f;l.frequency.value=.07+i*.03;lg.gain.value=.12;og.gain.value=.22;l.connect(lg).connect(og.gain);o.connect(og).connect(g);o.start();l.start();nodes.push(o,l)});pl(1)}
+ else{const n=noise(),fl=AC.createBiquadFilter(),og=AC.createGain(),l=AC.createOscillator(),lg=AC.createGain(),snow=S.amb==='snow';fl.type='lowpass';fl.frequency.value=snow?380:500;og.gain.value=snow?.35:.5;l.frequency.value=snow?.06:.1;lg.gain.value=snow?.25:.45;
+  n.connect(fl).connect(og).connect(g);l.connect(lg).connect(og.gain);l.start();n.start();nodes.push(l,n);if(snow)pl(2)}
+ amb={g,stop(){clearInterval(tm);g.gain.setTargetAtTime(0,AC.currentTime,.2);setTimeout(()=>nodes.forEach(n=>{try{n.stop()}catch(e){}}),700)}}}
+/* ---------- Снег ---------- */
+let fl=[],raf=0;
+function snowFx(on){const c=$('#snow');c.classList.toggle('on',on);if(!on){cancelAnimationFrame(raf);raf=0;return}if(raf)return;
+ const x=c.getContext('2d'),dpr=Math.min(devicePixelRatio||1,2);
+ const rs=()=>{c.width=innerWidth*dpr;c.height=innerHeight*dpr};rs();addEventListener('resize',rs);
+ if(!fl.length)for(let i=0;i<90;i++)fl.push({x:Math.random(),y:Math.random(),r:.8+Math.random()*2.6,v:.04+Math.random()*.1,p:Math.random()*6.3});
+ (function f(t){x.clearRect(0,0,c.width,c.height);const col=document.documentElement.dataset.t==='day'?'120,130,200':'255,255,255';
+  fl.forEach(q=>{q.y+=q.v*.004*q.r;q.p+=.01;if(q.y>1.02){q.y=-.02;q.x=Math.random()}const px=(q.x+Math.sin(q.p)*.012)*c.width,py=q.y*c.height;x.beginPath();x.fillStyle='rgba('+col+','+(.35+q.r/5)+')';x.arc(px,py,q.r*dpr,0,6.3);x.fill()});
+  raf=requestAnimationFrame(f)})()}
+
+/* ---------- LifeTracker (план из скрипта) ---------- */
+function plan(w){const p=[["08:00","Подъём","⏰"],["08:15","Зарядка","🤸"],["08:30","Завтрак","🍳"],["08:50","PS5 или компьютер","🎮"],["11:00","Прогулка","🚶","15 000 шагов"],["14:00","Обед","🍲"]];
+ if(w){p.push(["14:20","Тренировка","🏋️",w],["15:00","PS5 или компьютер","🎮"])}else p.push(["14:20","PS5 или компьютер","🎮"]);
+ p.push(["17:00","Прогулка","🚶","Просто пройтись"],["18:00","Ужин","🍝"],["18:20","Компьютер или PS5","🎮"],["22:00","Сон","😴"]);return p}
+const SPL="Спина, грудь, трицепс",PLAN=[plan(SPL),plan(null),plan("Ноги"),plan(SPL),plan("Руки"),plan(SPL),plan(SPL)];
+const tm=t=>{const[a,b]=t.split(':').map(Number);return a*60+b};
+function buildDay(d){const p=PLAN[(d.getDay()+6)%7];const ev=[{s:0,e:tm(p[0][0]),n:"Сон",i:"😴"}];
+ p.forEach((x,i)=>ev.push({s:tm(x[0]),e:i<p.length-1?tm(p[i+1][0]):1440,n:x[1],i:x[2],d:x[3]||''}));return ev}
+const dur=m=>{m=Math.max(1,Math.round(m));return m<60?m+' мин':Math.floor(m/60)+' ч'+(m%60?' '+m%60+' мин':'')};
+
+/* ---------- Погода ---------- */
+const wxMap=c=>c===0?['☀️','Ясно']:c<3?['⛅','Облачно']:c<4?['☁️','Пасмурно']:c<50?['🌫️','Туман']:c<70?['🌧️','Дождь']:c<80?['❄️','Снег']:['🌧️','Ливень'];
+let wxErr='';
+function wx(){if(S.temp!==''&&S.temp!=null)return;if(!navigator.geolocation){wxErr='нет геолокации';renderWx();return}
+ navigator.geolocation.getCurrentPosition(async p=>{try{const r=await fetch('https://api.open-meteo.com/v1/forecast?latitude='+p.coords.latitude+'&longitude='+p.coords.longitude+'&current=temperature_2m,apparent_temperature,weather_code');const j=await r.json(),w=wxMap(j.current.weather_code);auto={t:Math.round(j.current.temperature_2m),i:w[0],c:w[1]+' · ощущается '+Math.round(j.current.apparent_temperature)+'°'};wxErr=''}catch(e){wxErr='нет доступа к сервису погоды'}renderWx()},()=>{wxErr='нет доступа к геопозиции';renderWx()},{timeout:8000,maximumAge:600000})}
+let auto=null;
+function renderWx(){let t=null,i=S.cond,c='Погода';
+ if(S.temp!==''&&S.temp!=null&&!isNaN(parseFloat(S.temp))){t=Math.round(parseFloat(S.temp))}else if(auto){t=auto.t;i=auto.i;c=auto.c}
+ $('#wxI').textContent=i;$('#wxT').textContent=t==null?'—':(t>0?'+':'')+t+'°';$('#wxC').textContent=t==null?(wxErr?'Погода · '+wxErr:'Погода · определяю…'):c;const st=$('#wxSt');if(st)st.textContent=auto?'● Авто-погода по геопозиции':'○ Авто-погода недоступна: '+(wxErr||'ожидание')+(S.temp!==''?' · значение задано вручную':'')}
+
+/* ---------- Рендер ---------- */
+function time(){const n=new Date();let h=n.getHours(),suf='';if(!S.h24){suf=h>=12?' PM':' AM';h=h%12||12}
+ $('#clock').innerHTML=(S.h24?pad(h):h)+':'+pad(n.getMinutes())+(S.sec?'<small>:'+pad(n.getSeconds())+'</small>':'')+(suf?'<small>'+suf+'</small>':'')}
+function head(){const n=new Date(),h=n.getHours();$('#hi').textContent=(h<5?'Доброй ночи':h<12?'Доброе утро':h<18?'Добрый день':'Добрый вечер')+'.';
+ $('#sub').textContent=n.toLocaleDateString('ru-RU',{day:'numeric',month:'long'})+' · '+n.toLocaleDateString('ru-RU',{weekday:'long'})}
+let lastEv=null;
+function nextCard(){const c=$('#cNext');if(!S.lt){c.style.display='none';return}c.style.display='';
+ const n=new Date(),m=n.getHours()*60+n.getMinutes(),ev=buildDay(n);let i=ev.findIndex(x=>x.s<=m&&m<x.e);if(i<0)i=0;const cur=ev[i],nx=ev[i+1];
+ const pr=Math.round((m-cur.s)/(cur.e-cur.s)*100);if(lastEv!==null&&lastEv!==cur.s&&S.chime)snd('chime');lastEv=cur.s;
+ c.innerHTML='<div class="hd"><b>Следующее событие</b><span class="chip">LifeTracker</span></div>'+
+ (nx?'<div class="ttl">'+nx.i+' '+esc(nx.n)+'</div><div class="cap">Начало через '+dur(nx.s-m)+' · в '+pad(Math.floor(nx.s/60))+':'+pad(nx.s%60)+(nx.d?' · '+esc(nx.d):''):'<div class="ttl">На сегодня всё</div><div class="cap">Хорошего отдыха')+'</div>'+
+ '<div class="bar"><i style="width:'+pr+'%"></i></div><div class="cap" style="margin-top:8px">Сейчас: '+cur.i+' '+esc(cur.n)+'</div>'}
+let lastRc='';
+function rcItems(){if(!S.rc)return null;let a=rcData;try{const r=ld('recall.v2',null);if(Array.isArray(r)&&r.length){a=r;const sl=r.map(x=>({title:x.title,date:x.date,time:x.time,nt:x.nt,done:x.done})),j=JSON.stringify(sl);if(j!==lastRc){lastRc=j;rcData=sl;sv('ambient.rc',sl)}}}catch(e){}
+ const t=ymd(new Date());return a.filter(x=>x&&x.title&&!x.done&&(x.date?x.date>=t:x.nt!=null)).sort((a,b)=>(a.date||'9')<(b.date||'9')?-1:1)}
+function remCard(){const el=$('#rem'),r=rcItems();$('#rem').parentElement.style.display=r===null?'none':'';if(r===null)return;
+ el.innerHTML=r.length?r.slice(0,4).map(x=>'<div class="li" style="cursor:default"><div class="dot"></div><span>'+esc(x.title)+'</span><small>'+(x.date?x.date.slice(5).split('-').reverse().join('.')+(x.time?' '+x.time:''):'')+'</small></div>').join(''):'<div class="empty">Нет предстоящих напоминаний. Подключи Recall в настройках.</div>'}
+function taskCard(){const t=ymd(new Date()),a=tasks.filter(x=>x.day===t||!x.done);
+ $('#tasks').innerHTML=a.length?a.map(x=>'<div class="li'+(x.done?' done':'')+'" data-id="'+x.id+'"><div class="dot">'+(x.done?'':'✓')+'</div><span>'+esc(x.t)+'</span></div>').join(''):'<div class="empty">Пока пусто — добавь первую задачу.</div>';
+ $('#tcnt').textContent=a.filter(x=>x.done).length+' / '+a.length}
+function summary(){const n=new Date(),m=n.getHours()*60+n.getMinutes(),left=S.lt?buildDay(n).filter(x=>x.s>m&&x.n!=='Сон').length:0,r=(rcItems()||[]).length,t=tasks.filter(x=>!x.done).length;
+ const pl=(k,a)=>k+' '+(k%10==1&&k%100!=11?a[0]:k%10>1&&k%10<5&&(k%100<10||k%100>20)?a[1]:a[2]);
+ $('#sum').textContent='Впереди '+pl(left,['событие','события','событий'])+', '+pl(r,['напоминание','напоминания','напоминаний'])+' и '+pl(t,['задача','задачи','задач'])+'. '+(left<4?'Есть свободное окно — используй его.':'День насыщенный, береги силы.')}
+function rcSt(){const r=ld('recall.v2',null);$('#rcSt').textContent=Array.isArray(r)&&r.length?'● Recall найден: '+r.length+' записей · синхронизация автоматическая':'○ Recall по этому адресу не найден · используется импорт'}
+function all(){rcSt();head();time();nextCard();remCard();taskCard();summary();renderWx()}
+
+/* ---------- Тема и настройки ---------- */
+const ACC=['#b4a0f5','#7ee0b5','#f0c987','#f59ac0','#7cc4f5'];
+function applyTheme(){let t=S.theme;if(t==='auto')t=matchMedia('(prefers-color-scheme: light)').matches?'day':'night';document.documentElement.dataset.t=t;document.documentElement.style.setProperty('--ac',S.accent)}
+const seg=(id,key)=>{$(id).querySelectorAll('button').forEach(b=>{b.classList.toggle('on',b.dataset.v===String(S[key]))})};
+function sync(){seg('#sTheme','theme');seg('#sAmb','amb');$('#sAcc').querySelectorAll('.sw').forEach(s=>s.classList.toggle('on',s.dataset.v===S.accent));
+ [['#gCh','chime'],['#gSnd','snd'],['#g24','h24'],['#gSec','sec'],['#gLt','lt'],['#gRc','rc']].forEach(([id,k])=>$(id).classList.toggle('on',!!S[k]));
+ $('#snb').classList.toggle('off',S.amb==='off');$('#vol').value=S.vol*100;$('#avol').value=S.avol*100;$('#wTemp').value=S.temp;$('#wCond').value=S.cond}
+const save=()=>sv('ambient.s',S);
+$('#sAcc').innerHTML=ACC.map(c=>'<div class="sw" data-v="'+c+'" style="background:'+c+'"></div>').join('');
+$('#sTheme').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.theme=b.dataset.v;snd('tap');save();applyTheme();sync()};
+$('#sAcc').onclick=e=>{const b=e.target.closest('.sw');if(!b)return;S.accent=b.dataset.v;snd('tap');save();applyTheme();sync()};
+$('#sAmb').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.amb=b.dataset.v;save();ambient();sync()};
+[['#gCh','chime'],['#gSnd','snd'],['#g24','h24'],['#gSec','sec'],['#gLt','lt'],['#gRc','rc']].forEach(([id,k])=>$(id).onclick=()=>{S[k]=!S[k];save();sync();all();if(S.snd)snd('tap')});
+$('#vol').oninput=e=>{S.vol=e.target.value/100;save()};$('#vol').onchange=()=>snd('add');
+$('#avol').oninput=e=>{S.avol=e.target.value/100;save();if(amb.g)amb.g.gain.value=S.avol*.5};
+$('#wTemp').oninput=e=>{S.temp=e.target.value.trim();save();renderWx()};$('#wCond').onchange=e=>{S.cond=e.target.value;save();renderWx()};
+$('#snb').onclick=()=>{ctx();S.amb=S.amb==='off'?'pad':'off';save();ambient();sync();snd('tap')};
+$('#gear').onclick=()=>{snd('open');$('#sheet').classList.add('on')};
+$('#close').onclick=()=>{$('#sheet').classList.remove('on')};
+$('#sheet').onclick=e=>{if(e.target.id==='sheet')$('#sheet').classList.remove('on')};
+$('#rcOk').onclick=()=>{try{let j=JSON.parse($('#rcIn').value);if(typeof j==='string')j=JSON.parse(j);if(!Array.isArray(j))throw 0;rcData=j;sv('ambient.rc',j);$('#rcIn').value='';snd('done');all()}catch(e){$('#rcIn').value='';$('#rcIn').placeholder='Не получилось прочитать — нужен JSON-массив из Recall'}};
+$('#rcClr').onclick=()=>{rcData=[];sv('ambient.rc',[]);all()};
+$('#tWx').onclick=()=>{snd('tap');auto=null;wxErr='';wx();renderWx()};
+$('#tTime').onclick=()=>snd('tap');
+$('#wAuto').onclick=()=>{S.temp='';save();sync();snd('tap');auto=null;wx();renderWx()};
+
+/* ---------- Задачи ---------- */
+function addTask(){const v=$('#tin').value.trim();if(!v)return;tasks.push({id:Date.now(),t:v,done:false,day:ymd(new Date())});$('#tin').value='';sv('ambient.tasks',tasks);snd('add');all()}
+$('#tadd').onclick=addTask;$('#tin').onkeydown=e=>{if(e.key==='Enter')addTask()};
+$('#tasks').onclick=e=>{const r=e.target.closest('.li');if(!r)return;const x=tasks.find(t=>t.id==r.dataset.id);if(!x)return;x.done=!x.done;sv('ambient.tasks',tasks);snd(x.done?'done':'tap');taskCard();summary()};
+let hello=0;function unlock(){ctx();if(AC&&AC.state==='suspended')AC.resume();if(S.amb!=='off'&&!amb.g)ambient();if(!hello&&AC&&S.snd){hello=1;bell(523.3,.18*S.vol);bell(784,.14*S.vol,.15)}}
+['pointerdown','touchend','click'].forEach(e=>document.addEventListener(e,unlock,{passive:true}));
+
+applyTheme();sync();all();wx();snowFx(S.amb==='snow');
+setInterval(time,1000);setInterval(()=>{if(S.temp==='')wx()},1200000);setInterval(()=>{head();nextCard();remCard();summary()},10000);
+addEventListener('storage',e=>{if(e.key==='recall.v2')all()});document.addEventListener('visibilitychange',()=>{if(!document.hidden)all()});
+</script>
+</body>
+</html>
